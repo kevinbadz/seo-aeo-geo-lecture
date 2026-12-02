@@ -163,7 +163,8 @@ class LecturerBase {
       name = this.gestureName;
     }
     // targets: shoulder X (forward raise -), Z (sideways), Y (twist), elbow bend (-)
-    const T = { L: { sx: -0.15, sz: 0.12, sy: 0, e: -1.25 }, R: { sx: -0.15, sz: -0.12, sy: 0, e: -1.25 } }; // hands resting on lectern
+    const rest = this.restPose || { L: { sx: -0.15, sz: 0.12, sy: 0, e: -1.25 }, R: { sx: -0.15, sz: -0.12, sy: 0, e: -1.25 } };
+    const T = { L: { ...rest.L }, R: { ...rest.R } };
     const w = Math.sin(t * 9);
     switch (name) {
       case 'wave': T.R = { sx: -0.3, sz: -2.5, sy: 0, e: -0.5 + w * 0.35 }; break;
@@ -211,6 +212,7 @@ class LecturerBase {
       this.head.rotation.z = 0.05 + Math.sin(t * 0.8) * 0.03;
       this._updateFace(lid, t, nodName);
       this._poseArms(dt, t, now);
+      this._updateBody?.(dt, t, now);
 
     this.camera.lookAt(this.camTarget);
     this.renderer.render(this.scene, this.camera);
@@ -224,8 +226,8 @@ class LecturerBase {
 // ============================================================
 // Brand looks for the lecturer. Add a new entry and reference it from BRANDS[].look in content.js.
 const LOOKS = {
-  vogue: { skin: 0xf4cdbd, hair: 0x17141a, top: 0xd6336c, topSheen: 0xff9cc0, blush: 0xf27ea0, lip: null, hairStyle: 'bob', necklace: 'pearl', earrings: false },
-  allure: { skin: 0xebbc9f, hair: 0x4a2a1c, top: 0xc41e3a, topSheen: 0xff8f8f, blush: 0xf2937c, lip: 0xc41e3a, hairStyle: 'bun', necklace: 'gold', earrings: true },
+  vogue: { skin: 0xf4cdbd, hair: 0x17141a, top: 0xd6336c, topSheen: 0xff9cc0, blush: 0xf27ea0, lip: null, hairStyle: 'bob', necklace: 'pearl', earrings: false, skirt: 0x141414, shoes: 0x0d0d0d },
+  allure: { skin: 0xebbc9f, hair: 0x4a2a1c, top: 0xc41e3a, topSheen: 0xff8f8f, blush: 0xf2937c, lip: 0xc41e3a, hairStyle: 'bun', necklace: 'gold', earrings: true, skirt: 0x1a1a1a, shoes: 0xc41e3a },
 };
 
 export class Avatar extends LecturerBase {
@@ -235,8 +237,11 @@ export class Avatar extends LecturerBase {
     if (next === (this.lookName || 'vogue') && this.root) return;
     this.lookName = next;
     if (this.root) {
-      this.scene.remove(this.root);
-      this.root.traverse((o) => { o.geometry?.dispose?.(); if (o.material) [].concat(o.material).forEach((m) => { m.map?.dispose?.(); m.dispose?.(); }); });
+      for (const grp of [this.root, this.stageGroup]) {
+        if (!grp) continue;
+        this.scene.remove(grp);
+        grp.traverse((o) => { o.geometry?.dispose?.(); if (o.material) [].concat(o.material).forEach((m) => { m.map?.dispose?.(); m.dispose?.(); }); });
+      }
       this._buildProcedural();
     }
   }
@@ -386,27 +391,91 @@ export class Avatar extends LecturerBase {
       this.arms[side] = { shoulder, elbow, sx, cur: { sx: 0, sz: 0, sy: 0, e: 0 } };
     }
 
-    // --- lectern with the VOGUE PHILIPPINES nameplate ---
-    const lect = new THREE.Group(); lect.position.set(0, 0, 0.42); g.add(lect);
-    const lMat = this._mat(0x0b0b0b, { roughness: 0.15, metalness: 0.35 });
-    const stand = new THREE.Mesh(new THREE.BoxGeometry(0.6, 1.02, 0.36), lMat);
-    stand.position.y = 0.51; stand.castShadow = true; lect.add(stand);
-    const top = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.045, 0.46), lMat);
-    top.position.set(0, 1.04, 0.01); top.rotation.x = 0.18; lect.add(top);
-    const roseLine = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.012, 0.004), new THREE.MeshBasicMaterial({ color: 0xd6336c }));
-    roseLine.position.set(0, 0.7, 0.182); lect.add(roseLine);
+    // --- lower body: A-line skirt, legs on hip pivots, heels ---
+    const skirtM = P(L.skirt, { roughness: 0.55, clearcoat: 0.2 });
+    const shoeM = P(L.shoes, { roughness: 0.2, clearcoat: 1 });
+    const skirtProfile = [[0.14, 0.97], [0.155, 0.9], [0.2, 0.75], [0.24, 0.6], [0.235, 0.585], [0.0, 0.585]].map(([r, y]) => new THREE.Vector2(r, y));
+    const skirt = new THREE.Mesh(new THREE.LatheGeometry(skirtProfile, 48), skirtM);
+    skirt.scale.set(1.1, 1, 0.8); skirt.castShadow = true; g.add(skirt); this.skirt = skirt;
+    this.legs = [];
+    for (const sx of [-1, 1]) {
+      const hip = new THREE.Group(); hip.position.set(sx * 0.075, 0.74, 0); g.add(hip);
+      const leg = new THREE.Mesh(new THREE.CapsuleGeometry(0.045, 0.56, 8, 14), skin);
+      leg.position.y = -0.36; leg.castShadow = true; hip.add(leg);
+      const shoe = new THREE.Mesh(new THREE.SphereGeometry(0.06, 20, 14), shoeM);
+      shoe.scale.set(0.85, 0.55, 1.5); shoe.position.set(0, -0.7, 0.03); shoe.castShadow = true; hip.add(shoe);
+      const heel = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.012, 0.06, 10), shoeM);
+      heel.position.set(0, -0.72, -0.05); hip.add(heel);
+      this.legs.push(hip);
+    }
+    // soft contact shadow that travels with her
+    const shadow = new THREE.Mesh(new THREE.CircleGeometry(0.32, 40), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.35 }));
+    shadow.rotation.x = -Math.PI / 2; shadow.position.y = 0.003; shadow.scale.set(1, 0.6, 1); g.add(shadow);
+
+    // relaxed standing pose: arms down at her sides
+    this.restPose = { L: { sx: 0.06, sz: 0.14, sy: 0, e: -0.22 }, R: { sx: 0.06, sz: -0.14, sy: 0, e: -0.22 } };
+
+    // --- static stage: brand sign stand + floor glow (does not move when she walks) ---
+    const stage = new THREE.Group(); this.stageGroup = stage;
+    const metal = this._mat(0x0b0b0b, { roughness: 0.2, metalness: 0.5 });
+    const sign = new THREE.Group(); sign.position.set(-0.72, 0, -0.35); sign.rotation.y = 0.35; stage.add(sign);
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.86, 12), metal); pole.position.y = 0.43; sign.add(pole);
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, 0.02, 32), metal); base.position.y = 0.01; sign.add(base);
+    const board = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.24, 0.02), metal); board.position.y = 0.98; sign.add(board);
     const plate = new THREE.Mesh(new THREE.PlaneGeometry(0.52, 0.2), new THREE.MeshBasicMaterial({ color: 0x0b0b0b }));
-    plate.position.set(0, 0.84, 0.1815); lect.add(plate);
+    plate.position.set(0, 0.98, 0.0115); sign.add(plate);
+    const roseLine = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.01, 0.022), new THREE.MeshBasicMaterial({ color: 0xd6336c }));
+    roseLine.position.y = 0.855; sign.add(roseLine);
     this.plate = plate;
     this._paintNameplate(plate);
-    const floor = new THREE.Mesh(new THREE.CircleGeometry(0.9, 48), new THREE.MeshBasicMaterial({ color: 0xffe3ec, transparent: true, opacity: 0.1 }));
-    floor.rotation.x = -Math.PI / 2; floor.position.y = 0.001; g.add(floor);
+    const floor = new THREE.Mesh(new THREE.CircleGeometry(1.1, 48), new THREE.MeshBasicMaterial({ color: 0xffe3ec, transparent: true, opacity: 0.08 }));
+    floor.rotation.x = -Math.PI / 2; floor.position.y = 0.001; stage.add(floor);
+    this.scene.add(stage);
 
-    g.rotation.y = 0.15;
+    this.baseYaw = 0.15;           // turned slightly toward the slide
+    g.rotation.y = this.baseYaw;
+    g.position.x = this.walk ? this.walk.x : 0;
     this.scene.add(g);
-    // frame the bigger head
-    this.camTarget.set(0, 1.36, 0);
-    this.camera.position.set(0, 1.5, 4.4);
+    // frame the whole figure
+    this.camTarget.set(-0.05, 1.0, 0);
+    this.camera.position.set(-0.05, 1.12, 5.9);
+  }
+
+  /** Full-body motion: occasional short walks while talking, steps, arm swing, bob and turning. */
+  _updateBody(dt, t, now) {
+    const w = this.walk || (this.walk = { x: 0, target: 0, nextAt: now + 3500, amt: 0, phase: 0, dir: 0 });
+    const busy = now < this.gestureUntil && ['wave', 'point', 'cheer', 'think'].includes(this.gestureName);
+    // decide on a new short walk now and then, only while she is talking and not mid-gesture
+    if (Math.abs(w.target - w.x) < 0.005 && this.talking && !busy && now > w.nextAt) {
+      let nt = w.x;
+      for (let i = 0; i < 6 && Math.abs(nt - w.x) < 0.2; i++) nt = (Math.random() * 2 - 1) * 0.34;
+      w.target = nt;
+    }
+    const d = w.target - w.x;
+    const moving = Math.abs(d) > 0.005;
+    if (moving) {
+      w.dir = Math.sign(d);
+      const step = Math.min(Math.abs(d), 0.3 * dt * Math.max(0.25, w.amt));   // ease in/out with walk amount
+      w.x += w.dir * step;
+      if (Math.abs(w.target - w.x) <= 0.005) { w.x = w.target; w.nextAt = now + 5000 + Math.random() * 6000; }
+    }
+    w.amt += ((moving ? 1 : 0) - w.amt) * (1 - Math.exp(-6 * dt));
+    w.phase += dt * 7.2 * w.amt;
+    const a = w.amt, sw = Math.sin(w.phase);
+    // legs step, body bobs, she turns toward where she walks
+    this.legs[0].rotation.x = sw * 0.42 * a;
+    this.legs[1].rotation.x = -sw * 0.42 * a;
+    this.root.position.x = w.x;
+    this.root.position.y = Math.abs(Math.cos(w.phase)) * 0.022 * a;
+    const yaw = this.baseYaw + w.dir * 0.75 * a;
+    this.root.rotation.y += (yaw - this.root.rotation.y) * (1 - Math.exp(-5 * dt));
+    this.root.rotation.z = Math.sin(w.phase) * 0.02 * a + Math.sin(t * 0.6) * 0.008 * (1 - a);   // gentle weight shift when standing
+    this.skirt.rotation.y = Math.sin(w.phase) * 0.05 * a;
+    // natural arm swing (opposite to legs) unless she is gesturing
+    if (!(now < this.gestureUntil)) {
+      this.arms.L.shoulder.rotation.x += sw * 0.32 * a;
+      this.arms.R.shoulder.rotation.x -= sw * 0.32 * a;
+    }
   }
 
   _updateFace(lid, t, nodName) {

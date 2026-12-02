@@ -457,7 +457,8 @@ export class Avatar extends LecturerBase {
       w.dir = Math.sign(d);
       const step = Math.min(Math.abs(d), 0.3 * dt * Math.max(0.25, w.amt));   // ease in/out with walk amount
       w.x += w.dir * step;
-      if (Math.abs(w.target - w.x) <= 0.005) { w.x = w.target; w.nextAt = now + 15000 + Math.random() * 10000;   // stand still 15–25 s between walks }
+      // after a walk, stand still for 15–25 s before the next one
+      if (Math.abs(w.target - w.x) <= 0.005) { w.x = w.target; w.nextAt = now + 15000 + Math.random() * 10000; }
     }
     w.amt += ((moving ? 1 : 0) - w.amt) * (1 - Math.exp(-6 * dt));
     w.phase += dt * 7.2 * w.amt;

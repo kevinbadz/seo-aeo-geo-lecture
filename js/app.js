@@ -133,8 +133,14 @@ function highlightWord(i) {
 // ───────────────────────── slide rendering ─────────────────────────
 const sentencesOf = (slide) => slide.narration.flatMap((p) => p.split(/(?<=[.!?])\s+(?=[A-Z])/));
 
+// Phones held upright get a reflowing, scrollable slide instead of a scaled 16:9 canvas.
+const PHONE = window.matchMedia('(max-width: 860px) and (orientation: portrait)');
 function fitSlide() {
   const inner = $('screenInner'), el = $('slide');
+  if (PHONE.matches) {
+    el.style.removeProperty('--s'); el.style.transform = ''; el.style.left = ''; el.style.top = '';
+    return;
+  }
   const s = Math.min(inner.clientWidth / 1280, inner.clientHeight / 720);
   el.style.setProperty('--s', s);
   el.style.transform = `scale(${s})`;
@@ -142,11 +148,13 @@ function fitSlide() {
   el.style.top = `${(inner.clientHeight - 720 * s) / 2}px`;
 }
 new ResizeObserver(fitSlide).observe($('screenInner'));
+PHONE.addEventListener?.('change', fitSlide);
 
 function setSlideHTML(html) {
   const el = $('slide');
   el.innerHTML = html;
   el.classList.remove('enter'); void el.offsetWidth; el.classList.add('enter');
+  $('screenInner').scrollTop = 0;
   fitSlide();
 }
 

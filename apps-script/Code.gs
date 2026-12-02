@@ -4,7 +4,8 @@
  *
  * Every finished quiz adds:
  *   • one row to the "Results" tab (name, email, score, pass/fail…)
- *   • one row per question to the "Answers" tab
+ *   • one row to the "Answers" tab: one column per question, ✓ or ✗
+ *     (hover a ✗ to see what they chose and the correct answer)
  * and, if NOTIFY_EMAIL is set, emails you a short summary.
  *
  * Run formatSheets() once (pick it in the function dropdown → Run) to style the
@@ -15,7 +16,8 @@ const ALLOWED_DOMAINS = ['agcpowerholdingscorp.com']; // keep in sync with js/co
 const NOTIFY_EMAIL = '';   // e.g. 'trainer@agcpowerholdingscorp.com' — leave '' for no emails
 
 const RESULTS_HEADERS = ['Received', 'Submitted (learner clock)', 'Name', 'Email', 'Brand', 'Course', 'Score', 'Out of', 'Percent', 'Result', 'Pass mark', 'Quiz time (sec)', 'Finished lecture', 'Slides viewed', 'Missed questions'];
-const ANSWERS_HEADERS = ['Received', 'Name', 'Email', 'Brand', 'Question', 'Chosen', 'Correct answer', 'Result'];
+// Answers tab: one row per attempt. Fixed columns, then one column per quiz question.
+const ANSWERS_FIXED = ['Received', 'Name', 'Email', 'Brand', 'Score'];
 
 function doPost(e) {
   const lock = LockService.getScriptLock();
@@ -28,7 +30,7 @@ function doPost(e) {
     }
     const ss = SpreadsheetApp.getActiveSpreadsheet();
     const results = sheet(ss, 'Results', RESULTS_HEADERS);
-    const answers = sheet(ss, 'Answers', ANSWERS_HEADERS);
+    const answers = answersSheet_(ss);
     const now = new Date();
     const list = Array.isArray(d.answers) ? d.answers : [];
     const wrong = list.filter((a) => !a.ok).map((a) => '• ' + a.question).join('\n');
@@ -39,8 +41,18 @@ function doPost(e) {
     results.getRange(results.getLastRow(), 9).setNumberFormat('0%');
 
     if (list.length) {
-      answers.getRange(answers.getLastRow() + 1, 1, list.length, 8).setValues(
-        list.map((a) => [now, clean(d.name), email, clean(d.brand), clean(a.question), clean(a.chosen), clean(a.correct), a.ok ? 'correct' : 'wrong']));
+      const lastCol = Math.max(answers.getLastColumn(), ANSWERS_FIXED.length);
+      const headers = answers.getRange(1, 1, 1, lastCol).getValues()[0];
+      const built = matrixRow_(headers, { received: now, name: clean(d.name), email, brand: clean(d.brand) },
+        list.map((a) => ({ question: clean(a.question), chosen: clean(a.chosen), correct: clean(a.correct), ok: !!a.ok })));
+      if (built.headers.length > headers.length) {
+        // a question we have not seen before (quiz was edited): add its column
+        answers.getRange(1, 1, 1, built.headers.length).setValues([built.headers]);
+        styleQuestionHeaders_(answers, built.headers.length);
+      }
+      const r = answers.getLastRow() + 1;
+      answers.getRange(r, 1, 1, built.row.length).setValues([built.row]).setNotes([built.notes]);
+      answers.getRange(r, 1).setNumberFormat('dd mmm yyyy, hh:mm');
     }
 
     if (NOTIFY_EMAIL) {
@@ -78,7 +90,7 @@ const PINK = '#d6336c', PINK_SOFT = '#fcebf1', GREEN = '#1d7a4f', GREEN_SOFT = '
 function formatSheets() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const results = sheet(ss, 'Results', RESULTS_HEADERS);
-  const answers = sheet(ss, 'Answers', ANSWERS_HEADERS);
+  const answers = answersSheet_(ss);
   formatResults_(results);
   formatAnswers_(answers);
   buildSummary_(ss);
@@ -142,16 +154,95 @@ function formatResults_(sh) {
 }
 
 function formatAnswers_(sh) {
-  baseStyle_(sh, ANSWERS_HEADERS, [140, 170, 230, 150, 420, 260, 260, 90]);
+  const lastCol = Math.max(sh.getLastColumn(), ANSWERS_FIXED.length);
+  const headers = sh.getRange(1, 1, 1, lastCol).getValues()[0];
+  baseStyle_(sh, headers, [140, 170, 230, 150, 70]);
+  styleQuestionHeaders_(sh, lastCol);
   const n = sh.getMaxRows() - 1;
   sh.getRange(2, 1, n, 1).setNumberFormat('dd mmm yyyy, hh:mm');
-  sh.getRange(2, 5, n, 3).setWrap(true);
-  sh.getRange(2, 8, n, 1).setHorizontalAlignment('center');
+  sh.getRange(2, 2, n, 1).setFontWeight('bold');
+  sh.getRange(2, 5, n, Math.max(1, lastCol - 4)).setHorizontalAlignment('center');
+  sh.setFrozenColumns(2);   // keep Received + Name visible while scrolling across questions
+  const marks = 'F2:AZ' + sh.getMaxRows();
   sh.setConditionalFormatRules([
-    textRule_(sh, 'H2:H' + sh.getMaxRows(), 'correct', GREEN, GREEN_SOFT),
-    textRule_(sh, 'H2:H' + sh.getMaxRows(), 'wrong', RED, RED_SOFT),
-    stripeRule_(sh, ANSWERS_HEADERS.length),
+    textRule_(sh, marks, '✓', GREEN, GREEN_SOFT),
+    textRule_(sh, marks, '✗', RED, RED_SOFT),
+    stripeRule_(sh, Math.max(lastCol, 52)),
   ]);
+}
+
+function styleQuestionHeaders_(sh, lastCol) {
+  if (lastCol <= ANSWERS_FIXED.length) return;
+  sh.setRowHeight(1, 96);
+  const q = sh.getRange(1, ANSWERS_FIXED.length + 1, 1, lastCol - ANSWERS_FIXED.length);
+  q.setFontWeight('bold').setFontColor('#ffffff').setBackground(PINK).setWrap(true)
+    .setVerticalAlignment('middle').setHorizontalAlignment('center').setFontSize(9);
+  for (let c = ANSWERS_FIXED.length + 1; c <= lastCol; c++) sh.setColumnWidth(c, 150);
+}
+
+/** Get the Answers tab, creating it or converting the old one-row-per-question layout. */
+function answersSheet_(ss) {
+  let sh = ss.getSheetByName('Answers');
+  if (!sh) {
+    sh = ss.insertSheet('Answers');
+    sh.getRange(1, 1, 1, ANSWERS_FIXED.length).setValues([ANSWERS_FIXED]);
+    formatAnswers_(sh);
+  } else if (String(sh.getRange(1, 5).getValue()) === 'Question') {
+    migrateAnswers_(sh);
+  }
+  return sh;
+}
+
+/** One-time conversion: old rows [Received, Name, Email, Brand, Question, Chosen, Correct, Result] → one row per attempt. */
+function migrateAnswers_(sh) {
+  const data = sh.getDataRange().getValues();
+  const m = toMatrix_(data.slice(1));
+  if (sh.getFilter()) sh.getFilter().remove();
+  sh.clear(); sh.clearNotes(); sh.setConditionalFormatRules([]);
+  sh.getRange(1, 1, 1, m.headers.length).setValues([m.headers]);
+  if (m.rows.length) sh.getRange(2, 1, m.rows.length, m.headers.length).setValues(m.rows).setNotes(m.notes);
+  formatAnswers_(sh);
+}
+
+// ---------- pure helpers (no Google services; easy to test) ----------
+
+/** Build one Answers row for an attempt; adds header columns for unseen questions. */
+function matrixRow_(headers, meta, answers) {
+  const hs = headers.slice(0, Math.max(headers.length, ANSWERS_FIXED.length)).map(String);
+  for (let i = 0; i < ANSWERS_FIXED.length; i++) if (!hs[i]) hs[i] = ANSWERS_FIXED[i];
+  for (const a of answers) if (a.question && hs.indexOf(a.question) === -1) hs.push(a.question);
+  const right = answers.filter((a) => a.ok).length;
+  const row = new Array(hs.length).fill('');
+  const notes = new Array(hs.length).fill('');
+  row[0] = meta.received; row[1] = meta.name; row[2] = meta.email; row[3] = meta.brand;
+  row[4] = `${right}/${answers.length}`;
+  for (const a of answers) {
+    const c = hs.indexOf(a.question);
+    if (c < ANSWERS_FIXED.length) continue;
+    row[c] = a.ok ? '✓' : '✗';
+    if (!a.ok) notes[c] = `Chose: ${a.chosen}\nCorrect: ${a.correct}`;
+  }
+  return { headers: hs, row, notes };
+}
+
+/** Group old long-format rows into one row per attempt (same Received time + email). */
+function toMatrix_(longRows) {
+  let headers = ANSWERS_FIXED.slice();
+  const groups = [], byKey = {};
+  for (const r of longRows) {
+    if (!r || r[0] === '' || r[0] == null) continue;
+    const t = r[0] instanceof Date ? r[0].getTime() : String(r[0]);
+    const key = t + '|' + r[2];
+    if (!byKey[key]) { byKey[key] = { meta: { received: r[0], name: r[1], email: r[2], brand: r[3] }, answers: [] }; groups.push(byKey[key]); }
+    byKey[key].answers.push({ question: String(r[4]), chosen: String(r[5]), correct: String(r[6]), ok: String(r[7]) === 'correct' });
+  }
+  for (const g of groups) headers = matrixRow_(headers, g.meta, g.answers).headers;   // collect every question first
+  const rows = [], notes = [];
+  for (const g of groups) {
+    const b = matrixRow_(headers, g.meta, g.answers);
+    rows.push(b.row); notes.push(b.notes);
+  }
+  return { headers, rows, notes };
 }
 
 function buildSummary_(ss) {
@@ -183,13 +274,15 @@ function buildSummary_(ss) {
   });
 
   sh.getRange('D3').setValue('Most-missed questions').setFontWeight('bold').setFontSize(12);
-  sh.getRange('D4').setFormula(
-    '=IFERROR(QUERY(Answers!A2:H, "select E, count(E) where H = \'wrong\' group by E order by count(E) desc limit 8 label E \'Question\', count(E) \'Times missed\'", 0), "No quiz results yet")');
+  sh.getRange('D4:E4').setValues([['Question', 'Times missed']]);
+  sh.getRange('D5').setFormula(
+    '=IFERROR(ARRAY_CONSTRAIN(SORT(FILTER({TRANSPOSE(Answers!F1:AZ1), TRANSPOSE(BYCOL(Answers!F2:AZ, LAMBDA(c, COUNTIF(c, "✗"))))}, ' +
+    'TRANSPOSE(Answers!F1:AZ1) <> "", TRANSPOSE(BYCOL(Answers!F2:AZ, LAMBDA(c, COUNTIF(c, "✗")))) > 0), 2, FALSE), 8, 2), "No missed questions yet")');
   sh.getRange('D4:E4').setFontWeight('bold').setFontColor('#ffffff').setBackground(PINK);
   sh.getRange('D5:D12').setWrap(true).setVerticalAlignment('top');
   sh.getRange('E5:E12').setHorizontalAlignment('center').setVerticalAlignment('top');
 
-  sh.getRange('A11').setValue('Tip: Results = one row per writer · Answers = every question, every writer.')
+  sh.getRange('A11').setValue('Tip: Results = one row per attempt · Answers = ✓/✗ per question (hover a ✗ for details).')
     .setFontColor(GREY).setFontSize(9).setFontStyle('italic');
 }
 

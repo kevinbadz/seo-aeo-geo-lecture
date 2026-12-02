@@ -28,6 +28,8 @@ Then open http://localhost:8791. The page has to be served over http, because ES
 4. Authorize the script, then copy the **Web app URL**. It ends in `/exec`.
 5. Paste that URL into `resultsEndpoint` in `js/content.js`.
 
+After the first deployment, pick `formatSheets` in the Apps Script function dropdown and click **Run** once. It styles the tabs (readable widths, colored PASSED / NOT PASSED, filters) and adds a **Summary** tab with attempts, pass rate, average score and the most-missed questions.
+
 The **Results** tab gets one row per attempt: name, email, score, %, pass/fail, time taken, whether the learner finished the lecture, and the questions they missed. The **Answers** tab gets one row per question.
 
 If a learner is offline, the result is saved in their browser and re-sent the next time they open the page.

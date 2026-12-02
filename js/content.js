@@ -363,6 +363,7 @@ export const BRANDS = [
     name: 'Vogue Philippines',
     site: 'vogue.ph',
     plate: 'VOGUE',          // word on the lectern nameplate
+    look: 'vogue',           // lecturer style (see LOOKS in js/avatar.js)
     caseStudy: [
       {
         title: 'Vogue Philippines — 12 Months in Google Search',
@@ -397,6 +398,7 @@ export const BRANDS = [
     name: 'Allure Philippines',
     site: 'allure.ph',
     plate: 'allure',
+    look: 'allure',
     caseStudy: [
       {
         title: 'Allure Philippines — 12 Months in Google Search',

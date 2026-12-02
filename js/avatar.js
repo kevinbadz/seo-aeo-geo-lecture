@@ -222,16 +222,37 @@ class LecturerBase {
 //  oval eyes, rosy cheeks, simple smile, pearl necklace, rose satin
 //  top — in the course's Vogue palette. Same animation as Avatar.
 // ============================================================
+// Brand looks for the lecturer. Add a new entry and reference it from BRANDS[].look in content.js.
+const LOOKS = {
+  vogue: { skin: 0xf4cdbd, hair: 0x17141a, top: 0xd6336c, topSheen: 0xff9cc0, blush: 0xf27ea0, lip: null, hairStyle: 'bob', necklace: 'pearl', earrings: false },
+  allure: { skin: 0xebbc9f, hair: 0x4a2a1c, top: 0xc41e3a, topSheen: 0xff8f8f, blush: 0xf2937c, lip: 0xc41e3a, hairStyle: 'bun', necklace: 'gold', earrings: true },
+};
+
 export class Avatar extends LecturerBase {
+  /** Switch the lecturer's look (e.g. 'vogue', 'allure') and rebuild her in place. */
+  setLook(name) {
+    const next = LOOKS[name] ? name : 'vogue';
+    if (next === (this.lookName || 'vogue') && this.root) return;
+    this.lookName = next;
+    if (this.root) {
+      this.scene.remove(this.root);
+      this.root.traverse((o) => { o.geometry?.dispose?.(); if (o.material) [].concat(o.material).forEach((m) => { m.map?.dispose?.(); m.dispose?.(); }); });
+      this._buildProcedural();
+    }
+  }
+
   _buildProcedural() {
+    const L = LOOKS[this.lookName] || LOOKS.vogue;
     const g = new THREE.Group();
     this.root = g;
     const P = (color, o = {}) => new THREE.MeshPhysicalMaterial({ color, roughness: 0.5, clearcoat: 0.3, clearcoatRoughness: 0.4, ...o });
-    const skin = P(0xf4cdbd, { roughness: 0.62, clearcoat: 0.15, sheen: 0.4, sheenColor: new THREE.Color(0xffd9cc) });
-    const hairM = P(0x17141a, { roughness: 0.32, clearcoat: 0.8, clearcoatRoughness: 0.25 });
-    const satin = P(0xd6336c, { roughness: 0.35, clearcoat: 0.6, sheen: 0.6, sheenColor: new THREE.Color(0xff9cc0) });
+    const skin = P(L.skin, { roughness: 0.62, clearcoat: 0.15, sheen: 0.4, sheenColor: new THREE.Color(0xffd9cc) });
+    const hairM = P(L.hair, { roughness: 0.32, clearcoat: 0.8, clearcoatRoughness: 0.25 });
+    const satin = P(L.top, { roughness: 0.35, clearcoat: 0.6, sheen: 0.6, sheenColor: new THREE.Color(L.topSheen) });
     const eyeM = P(0x0c0a0f, { roughness: 0.08, clearcoat: 1, clearcoatRoughness: 0.05 });
-    const blushM = P(0xf27ea0, { roughness: 0.7, clearcoat: 0 });
+    const browM = P(L.hairStyle === 'bun' ? 0x2e1a12 : L.hair, { roughness: 0.4 });
+    const lipM = L.lip ? P(L.lip, { roughness: 0.25, clearcoat: 0.8 }) : hairM;
+    const blushM = P(L.blush, { roughness: 0.7, clearcoat: 0 });
     const pearl = P(0xfbf6ee, { roughness: 0.18, clearcoat: 1, sheen: 1, sheenColor: new THREE.Color(0xffe9f2) });
     const gold = this._mat(0xd8b04a, { roughness: 0.18, metalness: 1 });
     const dark = new THREE.MeshBasicMaterial({ color: 0x2a0b12 });
@@ -251,12 +272,24 @@ export class Avatar extends LecturerBase {
     }
     const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.058, 0.12, 20), skin);
     neck.position.y = 0.38; torso.add(neck);
-    // pearl necklace
-    for (let k = 0; k < 17; k++) {
-      const a = Math.PI * (0.12 + 0.76 * (k / 16));
-      const pe = new THREE.Mesh(new THREE.SphereGeometry(0.0105, 12, 10), pearl);
-      pe.position.set(Math.cos(a) * 0.072, 0.335 - Math.sin(a) * 0.022, Math.sin(a) * 0.062 + 0.004);
-      torso.add(pe);
+    if (L.necklace === 'pearl') {
+      // pearl necklace
+      for (let k = 0; k < 17; k++) {
+        const a = Math.PI * (0.12 + 0.76 * (k / 16));
+        const pe = new THREE.Mesh(new THREE.SphereGeometry(0.0105, 12, 10), pearl);
+        pe.position.set(Math.cos(a) * 0.072, 0.335 - Math.sin(a) * 0.022, Math.sin(a) * 0.062 + 0.004);
+        torso.add(pe);
+      }
+    } else {
+      // fine gold chain with a small pendant
+      for (let k = 0; k < 34; k++) {
+        const a = Math.PI * (0.1 + 0.8 * (k / 33));
+        const link = new THREE.Mesh(new THREE.SphereGeometry(0.0045, 8, 6), gold);
+        link.position.set(Math.cos(a) * 0.074, 0.335 - Math.sin(a) * 0.03, Math.sin(a) * 0.062 + 0.004);
+        torso.add(link);
+      }
+      const pendant = new THREE.Mesh(new THREE.OctahedronGeometry(0.014, 0), gold);
+      pendant.scale.y = 1.5; pendant.position.set(0, 0.288, 0.072); torso.add(pendant);
     }
 
     // --- head ---
@@ -267,20 +300,45 @@ export class Avatar extends LecturerBase {
       const ear = new THREE.Mesh(new THREE.SphereGeometry(0.05, 20, 14), skin);
       ear.scale.set(0.6, 1, 0.8); ear.position.set(sx * 0.305, -0.03, 0.0); head.add(ear);
     }
-    // hair: crown, back, chunky bangs, rounded side lengths with a flick
+    // hair
     const crown = new THREE.Mesh(new THREE.SphereGeometry(0.325, 64, 40, 0, Math.PI * 2, 0, Math.PI * 0.56), hairM);
     crown.scale.set(1.07, 1.0, 1.02); crown.position.set(0, 0.012, -0.01); crown.rotation.x = -0.38; head.add(crown);
-    const back = new THREE.Mesh(new THREE.SphereGeometry(0.3, 48, 32), hairM);
-    back.scale.set(1.06, 1.08, 0.86); back.position.set(0, -0.06, -0.07); head.add(back);
-    [[-0.17, 0.16, 0.2, 0.35], [-0.06, 0.18, 0.235, 0.1], [0.07, 0.18, 0.235, -0.1], [0.18, 0.16, 0.2, -0.35]].forEach(([x, y, z, rz]) => {
-      const bang = new THREE.Mesh(new THREE.SphereGeometry(0.1, 32, 24), hairM);
-      bang.scale.set(1.25, 0.72, 0.62); bang.position.set(x, y, z); bang.rotation.z = rz; head.add(bang);
-    });
-    for (const sx of [-1, 1]) {
-      const side = new THREE.Mesh(new THREE.CapsuleGeometry(0.09, 0.22, 10, 20), hairM);
-      side.scale.set(1, 1, 0.85); side.position.set(sx * 0.27, -0.1, 0.03); side.rotation.z = sx * 0.06; head.add(side);
-      const flick = new THREE.Mesh(new THREE.SphereGeometry(0.085, 24, 18), hairM);
-      flick.scale.set(1.15, 0.8, 0.9); flick.position.set(sx * 0.3, -0.3, 0.02); head.add(flick);
+    if (L.hairStyle === 'bun') {
+      // sleek pulled-back hair, high top bun, soft side-swept fringe, short face-framing strands
+      const back = new THREE.Mesh(new THREE.SphereGeometry(0.3, 48, 32), hairM);
+      back.scale.set(1.04, 1.0, 0.84); back.position.set(0, -0.01, -0.07); head.add(back);
+      const bun = new THREE.Mesh(new THREE.SphereGeometry(0.135, 40, 30), hairM);
+      bun.scale.set(1.05, 0.92, 1.0); bun.position.set(0, 0.33, -0.05); head.add(bun);
+      const tie = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.014, 10, 40), P(L.top, { roughness: 0.3, clearcoat: 0.8 }));
+      tie.rotation.x = Math.PI / 2 - 0.25; tie.position.set(0, 0.245, -0.04); head.add(tie);
+      [[-0.12, 0.17, 0.22, 0.55, 1.5], [0.02, 0.2, 0.245, 0.25, 1.35], [0.15, 0.17, 0.215, -0.15, 1.1]].forEach(([x, y, z, rz, sx]) => {
+        const swept = new THREE.Mesh(new THREE.SphereGeometry(0.1, 32, 24), hairM);
+        swept.scale.set(sx, 0.62, 0.6); swept.position.set(x, y, z); swept.rotation.z = rz; head.add(swept);
+      });
+      for (const sx of [-1, 1]) {
+        const strand = new THREE.Mesh(new THREE.CapsuleGeometry(0.03, 0.16, 6, 12), hairM);
+        strand.position.set(sx * 0.255, -0.02, 0.12); strand.rotation.z = sx * 0.12; head.add(strand);
+      }
+    } else {
+      // black bob: back, chunky bangs, rounded side lengths with a flick
+      const back = new THREE.Mesh(new THREE.SphereGeometry(0.3, 48, 32), hairM);
+      back.scale.set(1.06, 1.08, 0.86); back.position.set(0, -0.06, -0.07); head.add(back);
+      [[-0.17, 0.16, 0.2, 0.35], [-0.06, 0.18, 0.235, 0.1], [0.07, 0.18, 0.235, -0.1], [0.18, 0.16, 0.2, -0.35]].forEach(([x, y, z, rz]) => {
+        const bang = new THREE.Mesh(new THREE.SphereGeometry(0.1, 32, 24), hairM);
+        bang.scale.set(1.25, 0.72, 0.62); bang.position.set(x, y, z); bang.rotation.z = rz; head.add(bang);
+      });
+      for (const sx of [-1, 1]) {
+        const side = new THREE.Mesh(new THREE.CapsuleGeometry(0.09, 0.22, 10, 20), hairM);
+        side.scale.set(1, 1, 0.85); side.position.set(sx * 0.27, -0.1, 0.03); side.rotation.z = sx * 0.06; head.add(side);
+        const flick = new THREE.Mesh(new THREE.SphereGeometry(0.085, 24, 18), hairM);
+        flick.scale.set(1.15, 0.8, 0.9); flick.position.set(sx * 0.3, -0.3, 0.02); head.add(flick);
+      }
+    }
+    if (L.earrings) {
+      for (const sx of [-1, 1]) {
+        const hoop = new THREE.Mesh(new THREE.TorusGeometry(0.04, 0.008, 10, 36), gold);
+        hoop.position.set(sx * 0.318, -0.1, 0.01); hoop.rotation.y = Math.PI / 2; head.add(hoop);
+      }
     }
     // eyes: glossy black ovals with a highlight
     this.eyes = []; this.lids = []; this.brows = []; this.browBaseY = 0.1;
@@ -294,7 +352,7 @@ export class Avatar extends LecturerBase {
       hl2.position.set(-0.012, -0.02, 0.021); eye.add(hl2);
       eye.userData.baseX = eye.position.x;
       this.eyes.push(eye);
-      const brow = new THREE.Mesh(new THREE.CapsuleGeometry(0.009, 0.05, 4, 10), hairM);
+      const brow = new THREE.Mesh(new THREE.CapsuleGeometry(0.009, 0.05, 4, 10), browM);
       brow.rotation.z = Math.PI / 2 + sx * 0.12; brow.position.set(sx * 0.108, this.browBaseY, 0.272); head.add(brow); this.brows.push(brow);
       const cheek = new THREE.Mesh(new THREE.SphereGeometry(0.045, 24, 16), blushM);
       cheek.scale.set(1.25, 0.72, 0.3); cheek.position.set(sx * 0.17, -0.075, 0.232); cheek.rotation.y = sx * 0.55; head.add(cheek);
@@ -304,7 +362,7 @@ export class Avatar extends LecturerBase {
     // mouth: a smile line when closed, a rounded opening while talking
     const mouth = new THREE.Group(); mouth.position.set(0, -0.125, 0.268); mouth.rotation.x = -0.18; head.add(mouth); this.mouthG = mouth;
     const arc = Math.PI * 0.7;
-    const smile = new THREE.Mesh(new THREE.TorusGeometry(0.042, 0.0085, 10, 32, arc), hairM);
+    const smile = new THREE.Mesh(new THREE.TorusGeometry(0.042, L.lip ? 0.011 : 0.0085, 10, 32, arc), lipM);
     smile.rotation.z = -Math.PI / 2 - arc / 2; smile.position.y = 0.03; mouth.add(smile); this.smile = smile;
     const open = new THREE.Mesh(new THREE.SphereGeometry(0.04, 32, 20), dark);
     open.scale.set(1, 0.3, 0.3); mouth.add(open); this.openMouth = open;

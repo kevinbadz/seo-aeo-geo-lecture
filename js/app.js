@@ -377,7 +377,7 @@ function showResult() {
     lectureCompleted: state.maxSlideSeen >= SLIDES.length - 1,
     slidesViewed: state.maxSlideSeen + 1,
     totalSlides: SLIDES.length,
-    answers: quiz.order.map((q, k) => ({ question: q.q, chosen: q.o[quiz.answers[k]] ?? '', correct: q.o[q.a], ok: quiz.answers[k] === q.a })),
+    answers: quiz.order.map((q, k) => ({ n: q.src + 1, tag: q.tag, question: q.q, chosen: q.o[quiz.answers[k]] ?? '', correct: q.o[q.a], ok: quiz.answers[k] === q.a })),
   }).then(setSendStatus);
   A().setMood(pass ? 'happy' : 'neutral');
   A().gesture(pass ? 'cheer' : 'think', 2200);

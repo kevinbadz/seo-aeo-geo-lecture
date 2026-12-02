@@ -443,7 +443,7 @@ export class Avatar extends LecturerBase {
 
   /** Full-body motion: occasional short walks while talking, steps, arm swing, bob and turning. */
   _updateBody(dt, t, now) {
-    const w = this.walk || (this.walk = { x: 0, target: 0, nextAt: now + 3500, amt: 0, phase: 0, dir: 0 });
+    const w = this.walk || (this.walk = { x: 0, target: 0, nextAt: now + 10000, amt: 0, phase: 0, dir: 0 });
     const busy = now < this.gestureUntil && ['wave', 'point', 'cheer', 'think'].includes(this.gestureName);
     // decide on a new short walk now and then, only while she is talking and not mid-gesture
     if (Math.abs(w.target - w.x) < 0.005 && this.talking && !busy && now > w.nextAt) {
@@ -457,7 +457,7 @@ export class Avatar extends LecturerBase {
       w.dir = Math.sign(d);
       const step = Math.min(Math.abs(d), 0.3 * dt * Math.max(0.25, w.amt));   // ease in/out with walk amount
       w.x += w.dir * step;
-      if (Math.abs(w.target - w.x) <= 0.005) { w.x = w.target; w.nextAt = now + 5000 + Math.random() * 6000; }
+      if (Math.abs(w.target - w.x) <= 0.005) { w.x = w.target; w.nextAt = now + 15000 + Math.random() * 10000;   // stand still 15–25 s between walks }
     }
     w.amt += ((moving ? 1 : 0) - w.amt) * (1 - Math.exp(-6 * dt));
     w.phase += dt * 7.2 * w.amt;

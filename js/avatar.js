@@ -74,15 +74,26 @@ class LecturerBase {
     return new THREE.MeshStandardMaterial({ color, roughness: 0.55, metalness: 0.02, ...opts });
   }
 
-  /** Draws the serif VOGUE PHILIPPINES nameplate once the page fonts are ready. */
+  /** Show a brand name on the lectern nameplate (e.g. 'VOGUE', 'allure'). */
+  setNameplate(word) {
+    this.plateWord = word || 'VOGUE';
+    if (this.plate) this._paintNameplate(this.plate);
+  }
+
+  /** Draws the brand nameplate (serif wordmark + PHILIPPINES) once the page fonts are ready. */
   async _paintNameplate(plate) {
+    const word = this.plateWord || 'VOGUE';
     const c = document.createElement('canvas'); c.width = 1040; c.height = 400;
     const ctx = c.getContext('2d');
     try { await document.fonts.load('600 210px "Bodoni Moda"'); } catch { /* fall back to system serif */ }
     ctx.fillStyle = '#0b0b0b'; ctx.fillRect(0, 0, c.width, c.height);
     ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
-    ctx.font = '600 210px "Bodoni Moda", Didot, "Bodoni 72", Georgia, serif';
-    ctx.fillText('VOGUE', c.width / 2, 245);
+    const size = word === word.toUpperCase() ? 210 : 230;      // lowercase wordmarks read better a bit larger
+    ctx.font = `700 ${size}px "Bodoni Moda", Didot, "Bodoni 72", Georgia, serif`;
+    if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
+    let w = ctx.measureText(word).width;
+    if (w > c.width * 0.9) ctx.font = `700 ${Math.floor(size * (c.width * 0.9) / w)}px "Bodoni Moda", Didot, Georgia, serif`;
+    ctx.fillText(word, c.width / 2, 245);
     ctx.font = '500 44px Jost, Futura, sans-serif';
     if ('letterSpacing' in ctx) ctx.letterSpacing = '22px';
     ctx.fillStyle = '#d8b04a';
@@ -328,6 +339,7 @@ export class Avatar extends LecturerBase {
     roseLine.position.set(0, 0.7, 0.182); lect.add(roseLine);
     const plate = new THREE.Mesh(new THREE.PlaneGeometry(0.52, 0.2), new THREE.MeshBasicMaterial({ color: 0x0b0b0b }));
     plate.position.set(0, 0.84, 0.1815); lect.add(plate);
+    this.plate = plate;
     this._paintNameplate(plate);
     const floor = new THREE.Mesh(new THREE.CircleGeometry(0.9, 48), new THREE.MeshBasicMaterial({ color: 0xffe3ec, transparent: true, opacity: 0.1 }));
     floor.rotation.x = -Math.PI / 2; floor.position.y = 0.001; g.add(floor);

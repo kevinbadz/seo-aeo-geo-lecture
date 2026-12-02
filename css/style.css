@@ -215,6 +215,7 @@ button { font: inherit; cursor: pointer; }
 .faq span { font-size: 15.5px; color: var(--paper-muted); line-height: 1.45; }
 
 .wordmark { font-family: var(--display); font-size: 46px; font-weight: 700; letter-spacing: .02em; line-height: .9; color: #000; text-align: center; padding: 10px 16px; border: 1.5px solid #000; }
+.wordmark-allure { text-transform: lowercase; font-weight: 700; letter-spacing: -.01em; }
 .wordmark small { display: block; font-family: var(--font); font-size: 10px; font-weight: 500; letter-spacing: .34em; text-transform: uppercase; margin-top: 5px; }
 
 /* ── quiz (inside the screen) ── */

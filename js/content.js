@@ -259,7 +259,7 @@ const CORE_SLIDES = [
       <div class="s-section">
         <span class="kicker">Part Three · Hands-on</span>
         <h1>Apply It in WordPress</h1>
-        <p>A step-by-step walkthrough of optimizing a real article in the Vogue Philippines dashboard.</p>
+        <p>A step-by-step walkthrough of optimizing a real article in our WordPress dashboard (example: Vogue Philippines).</p>
       </div>`,
     narration: [
       'Now let us put it all into practice. In this part, I will walk you through optimizing a real article inside our WordPress dashboard, step by step.',
@@ -362,6 +362,7 @@ export const BRANDS = [
     id: 'vogue-ph',
     name: 'Vogue Philippines',
     site: 'vogue.ph',
+    plate: 'VOGUE',          // word on the lectern nameplate
     caseStudy: [
       {
         title: 'Vogue Philippines — 12 Months in Google Search',
@@ -387,6 +388,41 @@ export const BRANDS = [
           'Our pages were shown in AI features one point eight million times, and earned twenty four point eight thousand clicks. And the click-through rate is one point four percent, which is higher than our overall one point one percent.',
           'The trend is going up, with the biggest spike in mid November. Our top page here is The Mythical Creatures of Forgotten Island, with over fifteen hundred clicks and more than ninety five thousand impressions.',
           'The lesson is clear. When AI picks our content, readers do click through. So every article should be easy for AI to understand and quote: clear headings, direct answers, a quick take, and a five-question FAQ.',
+        ],
+      },
+    ],
+  },
+  {
+    id: 'allure-ph',
+    name: 'Allure Philippines',
+    site: 'allure.ph',
+    plate: 'allure',
+    caseStudy: [
+      {
+        title: 'Allure Philippines — 12 Months in Google Search',
+        html: `
+          <div class="brand-head"><div class="wordmark wordmark-allure">allure<small>Philippines</small></div><div><span class="kicker">Case study · allure.ph · Google Search Console</span><h2>12 Months in Google Search</h2></div></div>
+          <img class="shot" src="${A}allure-gsc-12m.webp" alt="Google Search Console performance for allure.ph over the last 12 months">
+          <div class="chips"><span><b>51.6K</b> clicks</span><span><b>15.8M</b> impressions</span><span>CTR <b>0.3%</b></span><span>Avg. position <b>5.7</b></span></div>`,
+        narration: [
+          'Now let us look at our own numbers. This is Google Search Console for Allure Philippines, covering the last twelve months, from November 2025 to November 2026.',
+          'Allure appeared in Google search results fifteen point eight million times, and earned fifty one point six thousand clicks. Our average position is five point seven, so we usually show up on the first page.',
+          'But the click-through rate is only zero point three percent. That means for every one thousand people who see us on Google, only about three click.',
+          'Look at the chart, too. Since September our impressions have dropped, but our daily clicks held steady, and even grew a little. That tells us our best articles still earn the click.',
+          'This is the zero-click effect. People see beauty answers right on the results page, or in an AI summary. Our job as writers is to win both: a meta title and description that earn the click, and an answer-first structure that earns the AI mention.',
+        ],
+      },
+      {
+        title: 'Allure Philippines — Google AI Features',
+        html: `
+          <div class="brand-head"><div class="wordmark wordmark-allure">allure<small>Philippines</small></div><div><span class="kicker">Case study · Generative AI features (beta) · last 6 months</span><h2>How Allure Shows Up in Google's AI Features</h2></div></div>
+          <img class="shot" src="${A}allure-gsc-ai.webp" alt="Google Search Console generative AI features report for allure.ph, last 6 months">
+          <div class="chips"><span><b>5.65K</b> clicks from AI features</span><span><b>1.59M</b> impressions</span><span>CTR <b>0.4%</b> — higher than our 0.3% overall</span></div>`,
+        narration: [
+          'Search Console now has a report just for Google\'s generative AI features. Here are the last six months for Allure Philippines.',
+          'Our pages were shown in AI features one point five nine million times, and earned five point six five thousand clicks. The click-through rate is zero point four percent, which is higher than our overall zero point three percent.',
+          'Our AI impressions dropped in August and again in September, but the clicks from AI features held steady, at about twenty to fifty a day.',
+          'The lesson: when AI picks our content, readers do click through, so every lost AI mention is lost traffic. Make every article easy for AI to understand and quote: clear headings, direct answers, a quick take, and a five-question FAQ.',
         ],
       },
     ],

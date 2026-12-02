@@ -17,6 +17,7 @@ async function loadLecturer() {
   try {
     const { Avatar } = await import('./avatar.js');
     avatar = new Avatar($('avatar'));
+    avatar.setNameplate(brandOf(state.brand).plate);
   } catch (e) {
     console.warn('3D lecturer unavailable:', e); $('avatar').hidden = true; $('avatarFallback').hidden = false;
   }
@@ -303,7 +304,7 @@ function nextQuestion() {
 function resumeQuiz(saved) {
   Object.assign(quiz, { order: saved.order, i: saved.i, score: saved.score, answers: saved.answers || [] });
   Object.assign(state, { learner: saved.learner, email: saved.email, quizStartedAt: saved.startedAt, maxSlideSeen: saved.maxSlideSeen || 0 });
-  if (saved.brand && saved.brand !== state.brand) { state.brand = saved.brand; SLIDES = slidesFor(saved.brand); buildOutline(); }
+  if (saved.brand && saved.brand !== state.brand) { state.brand = saved.brand; SLIDES = slidesFor(saved.brand); buildOutline(); avatar?.setNameplate(brandOf(saved.brand).plate); }
   if (quiz.answers[quiz.i] != null) quiz.i++;          // they answered, then reloaded before "Next"
   state.mode = 'quiz';
   lockQuiz(true);
@@ -487,6 +488,7 @@ function init() {
     state.learner = name; state.email = email;
     const brand = brandOf($('brandSel').value).id;
     if (brand !== state.brand) { state.brand = brand; SLIDES = slidesFor(brand); buildOutline(); showSlide(0); }
+    avatar?.setNameplate(brandOf(brand).plate);
     store.set('brand', brand);
     store.set('learnerName', name); store.set('learnerEmail', email);
     state.lectureStartedAt = Date.now();

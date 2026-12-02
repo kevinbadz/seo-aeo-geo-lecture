@@ -12,7 +12,7 @@ Then open http://localhost:8791. The page has to be served over http, because ES
 
 ## Learner flow
 
-1. Learners choose their **brand** (only Vogue Philippines for now; add more in `BRANDS` in `js/content.js`), then enter their **full name** and **AGC email**. Only emails on the domains in `COURSE.emailDomains` (`js/content.js`) are accepted.
+1. Learners choose their **brand** (Vogue Philippines or Allure Philippines; add more in `BRANDS` in `js/content.js`), then enter their **full name** and **AGC email**. Only emails on the domains in `COURSE.emailDomains` (`js/content.js`) are accepted.
 2. Lecture: 19 slides, including case-study slides for the chosen brand, with narration, captions, auto-advance and an outline drawer. Keyboard: Space = play/pause, ←/→ = previous/next slide.
 3. Quiz: 15 basic on-page questions written for writers. The questions and their answer options are shuffled for each attempt. The pass mark is set by `COURSE.passMark` (80%).
 4. Results: the score and an answer review appear on screen. The result is **sent to the trainer's Google Sheet**. Learners can also download a CSV or print a certificate.

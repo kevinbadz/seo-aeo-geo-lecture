@@ -18,6 +18,7 @@ const NOTIFY_EMAIL = '';   // e.g. 'trainer@agcpowerholdingscorp.com' — leave 
 const RESULTS_HEADERS = ['Received', 'Submitted (learner clock)', 'Name', 'Email', 'Brand', 'Course', 'Score', 'Out of', 'Percent', 'Result', 'Pass mark', 'Quiz time (sec)', 'Finished lecture', 'Slides viewed', 'Missed questions'];
 // Answers tab: one row per attempt. Fixed columns, then one column per quiz question.
 const ANSWERS_FIXED = ['Received', 'Name', 'Email', 'Brand', 'Score'];
+const ANSWERS_MAX_COLS = 40;   // 5 fixed + up to 35 questions; the tab is widened to this size
 
 function doPost(e) {
   const lock = LockService.getScriptLock();
@@ -92,7 +93,7 @@ function formatSheets() {
   const results = sheet(ss, 'Results', RESULTS_HEADERS);
   const answers = answersSheet_(ss);
   formatResults_(results);
-  formatAnswers_(answers);
+  formatAnswers_(answers);          // errors here are shown in the Execution log
   buildSummary_(ss);
   // remove the empty default tab, put Summary first
   const blank = ss.getSheetByName('Sheet1');
@@ -154,6 +155,8 @@ function formatResults_(sh) {
 }
 
 function formatAnswers_(sh) {
+  // A new Sheet tab only has 26 columns; the conditional-format ranges below reach column AN (40).
+  if (sh.getMaxColumns() < ANSWERS_MAX_COLS) sh.insertColumnsAfter(sh.getMaxColumns(), ANSWERS_MAX_COLS - sh.getMaxColumns());
   const lastCol = Math.max(sh.getLastColumn(), ANSWERS_FIXED.length);
   const headers = sh.getRange(1, 1, 1, lastCol).getValues()[0];
   baseStyle_(sh, headers, [140, 170, 230, 150, 70]);
@@ -163,11 +166,11 @@ function formatAnswers_(sh) {
   sh.getRange(2, 2, n, 1).setFontWeight('bold');
   sh.getRange(2, 5, n, Math.max(1, lastCol - 4)).setHorizontalAlignment('center');
   sh.setFrozenColumns(2);   // keep Received + Name visible while scrolling across questions
-  const marks = 'F2:AZ' + sh.getMaxRows();
+  const marks = 'F2:AN' + sh.getMaxRows();
   sh.setConditionalFormatRules([
     textRule_(sh, marks, '✓', GREEN, GREEN_SOFT),
     textRule_(sh, marks, '✗', RED, RED_SOFT),
-    stripeRule_(sh, Math.max(lastCol, 52)),
+    stripeRule_(sh, ANSWERS_MAX_COLS),
   ]);
 }
 
@@ -186,7 +189,7 @@ function answersSheet_(ss) {
   if (!sh) {
     sh = ss.insertSheet('Answers');
     sh.getRange(1, 1, 1, ANSWERS_FIXED.length).setValues([ANSWERS_FIXED]);
-    formatAnswers_(sh);
+    try { formatAnswers_(sh); } catch (err) { console.error('formatAnswers_ failed: ' + err); }
   } else if (String(sh.getRange(1, 5).getValue()) === 'Question') {
     migrateAnswers_(sh);
   }
@@ -201,7 +204,7 @@ function migrateAnswers_(sh) {
   sh.clear(); sh.clearNotes(); sh.setConditionalFormatRules([]);
   sh.getRange(1, 1, 1, m.headers.length).setValues([m.headers]);
   if (m.rows.length) sh.getRange(2, 1, m.rows.length, m.headers.length).setValues(m.rows).setNotes(m.notes);
-  formatAnswers_(sh);
+  try { formatAnswers_(sh); } catch (err) { console.error('formatAnswers_ failed: ' + err); }
 }
 
 // ---------- pure helpers (no Google services; easy to test) ----------
@@ -276,8 +279,8 @@ function buildSummary_(ss) {
   sh.getRange('D3').setValue('Most-missed questions').setFontWeight('bold').setFontSize(12);
   sh.getRange('D4:E4').setValues([['Question', 'Times missed']]);
   sh.getRange('D5').setFormula(
-    '=IFERROR(ARRAY_CONSTRAIN(SORT(FILTER({TRANSPOSE(Answers!F1:AZ1), TRANSPOSE(BYCOL(Answers!F2:AZ, LAMBDA(c, COUNTIF(c, "✗"))))}, ' +
-    'TRANSPOSE(Answers!F1:AZ1) <> "", TRANSPOSE(BYCOL(Answers!F2:AZ, LAMBDA(c, COUNTIF(c, "✗")))) > 0), 2, FALSE), 8, 2), "No missed questions yet")');
+    '=IFERROR(ARRAY_CONSTRAIN(SORT(FILTER({TRANSPOSE(Answers!F1:AN1), TRANSPOSE(BYCOL(Answers!F2:AN, LAMBDA(c, COUNTIF(c, "✗"))))}, ' +
+    'TRANSPOSE(Answers!F1:AN1) <> "", TRANSPOSE(BYCOL(Answers!F2:AN, LAMBDA(c, COUNTIF(c, "✗")))) > 0), 2, FALSE), 8, 2), "No missed questions yet")');
   sh.getRange('D4:E4').setFontWeight('bold').setFontColor('#ffffff').setBackground(PINK);
   sh.getRange('D5:D12').setWrap(true).setVerticalAlignment('top');
   sh.getRange('E5:E12').setHorizontalAlignment('center').setVerticalAlignment('top');

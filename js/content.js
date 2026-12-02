@@ -15,7 +15,7 @@ export const COURSE = {
   emailDomains: ['agcpowerholdingscorp.com'],
   // Paste your Google Apps Script "Web app" URL here (see README.md) so every
   // finished quiz is sent to your Google Sheet. Leave '' to keep results local only.
-  resultsEndpoint: '',
+  resultsEndpoint: 'https://script.google.com/macros/s/AKfycbySKVEOlnaLldMVHMCoKBtVdNdtDxginj6N2e8VwXp-nNqBtZrnLOfRGEEgdNAmHSna/exec',
 };
 
 const CORE_SLIDES = [

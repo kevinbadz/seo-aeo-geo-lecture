@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AI Content Strategy Lecture</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..700;1,6..96,400..700&family=Jost:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <script type="importmap">
+  { "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  } }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn" id="btnMenu" aria-label="Slide list" title="Slide list">☰</button>
+    <div class="brand"><span class="dot"></span><span id="courseTitle">AI Content Strategy</span></div>
+    <div class="progress" aria-hidden="true"><div id="progressBar"></div></div>
+    <span class="counter" id="counter">1 / 1</span>
+    <button class="icon-btn" id="btnSettings" aria-label="Settings" title="Settings">⚙</button>
+  </header>
+
+  <main class="stage" id="stage">
+    <div class="room" aria-hidden="true"><div class="floor"></div></div>
+
+    <section class="screen" id="screen">
+      <div class="screen-inner" id="screenInner">
+        <div class="slide" id="slide"></div>
+      </div>
+    </section>
+
+    <canvas id="avatar" aria-label="3D lecturer avatar"></canvas>
+    <div class="avatar-fallback" id="avatarFallback" hidden>🎓</div>
+
+    <div class="caption" id="caption" aria-live="polite"></div>
+
+    <!-- Start screen -->
+    <div class="overlay" id="startOverlay">
+      <div class="start-card">
+        <span class="kicker">Digital Marketing Training · Lecture + Quiz</span>
+        <h1 id="startTitle">AI Content Strategy</h1>
+        <p id="startSub"></p>
+        <label for="brandSel">Your brand</label>
+        <select id="brandSel"></select>
+        <label for="learnerName">Full name</label>
+        <input id="learnerName" type="text" placeholder="e.g. Juan dela Cruz" autocomplete="name" maxlength="60">
+        <label for="learnerEmail">AGC email</label>
+        <input id="learnerEmail" type="email" placeholder="name@agcpowerholdingscorp.com" autocomplete="email" maxlength="120">
+        <p class="form-error" id="formError" role="alert"></p>
+        <div class="start-actions">
+          <button class="btn primary" id="btnStart">▶ Start lecture</button>
+          <button class="btn ghost" id="btnSkipToQuiz">Skip to quiz</button>
+        </div>
+        <p class="hint">Turn your sound on. The avatar reads each slide aloud; you can pause, skip, or change voice anytime. Your quiz result is sent to the trainer with your name and email.</p>
+      </div>
+    </div>
+  </main>
+
+  <footer class="controls" id="controls">
+    <button class="ctl" id="btnPrev" title="Previous slide (←)">⏮</button>
+    <button class="ctl big" id="btnPlay" title="Play / pause (Space)">❚❚</button>
+    <button class="ctl" id="btnNext" title="Next slide (→)">⏭</button>
+    <button class="ctl" id="btnReplay" title="Replay this slide">↻</button>
+    <span class="slide-title" id="slideTitle"></span>
+    <button class="btn primary" id="btnQuiz" hidden>Start quiz →</button>
+  </footer>
+
+  <!-- Slide list drawer -->
+  <aside class="drawer" id="drawer" aria-label="Slides">
+    <h3>Lecture outline</h3>
+    <ol id="outline"></ol>
+    <button class="btn ghost full" id="drawerQuiz">Go to quiz</button>
+  </aside>
+
+  <!-- Settings -->
+  <aside class="panel" id="settings" aria-label="Settings">
+    <h3>Settings</h3>
+    <label>Voice <select id="voiceSel"></select></label>
+    <label>Speed <input id="rate" type="range" min="0.6" max="1.3" step="0.05" value="0.85"><span id="rateVal">0.85×</span></label>
+    <label class="row"><input id="optAuto" type="checkbox" checked> Auto-advance slides</label>
+    <label class="row"><input id="optCaptions" type="checkbox" checked> Show captions</label>
+    <label class="row"><input id="optReadQuiz" type="checkbox" checked> Avatar reads quiz questions</label>
+  </aside>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
